@@ -263,7 +263,116 @@ document.addEventListener('click',async e=>{som=som||(window.AudioContext?new Au
 if(x==='ativar'){const r=window.Notification?await Notification.requestPermission():'denied';render();toast(r==='granted'?'Notificações ativadas':'O navegador não permitiu. O som e o aviso na tela continuam.')}
 if(x==='testar')avisar('🔔 Teste do Castelo Service','Se você viu e ouviu, está funcionando.','teste')});
 const topico=()=>localStorage.getItem('ntfy')||'';
-function celular(title,message){if(topico())fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:topico(),title,message,priority:/Urgente|Teste/.test(title)?5:4})}).then(r=>{if(!r.ok)toast('Celular: envio recusado ('+r.status+')')}).catch(()=>{const i=new Image();i.src='https://ntfy.sh/'+encodeURIComponent(topico())+'/publish?'+new URLSearchParams({title,message,priority:/Urgente|Teste/.test(title)?5:4,_:Date.now()});toast('Aviso enviado pelo caminho alternativo. Confira o celular.')})}
+
+const CASTELO_WORKER_URL='https://castelo-service-notifications.ticastelosuper.workers.dev';
+const TURNSTILE_SITE_KEY='0x4AAAAAAHDi4YhiZ4TItTV1';
+
+let tsWidget=null,tsLoad=null,tsPending=null,tsQueue=Promise.resolve();
+
+function carregarTurnstile(){
+  if(window.turnstile)return Promise.resolve();
+  if(!tsLoad){
+    tsLoad=new Promise((resolve,reject)=>{
+      const s=document.createElement('script');
+      s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async=true;
+      s.defer=true;
+      s.onload=resolve;
+      s.onerror=()=>reject(new Error('Não foi possível carregar o Turnstile'));
+      document.head.appendChild(s);
+    });
+  }
+  return tsLoad;
+}
+
+function obterTokenTurnstile(){
+  const tarefa=async()=>{
+    await carregarTurnstile();
+
+    if(!tsWidget){
+      const el=document.createElement('div');
+      el.style.position='fixed';
+      el.style.left='0';
+      el.style.bottom='0';
+      document.body.appendChild(el);
+
+      tsWidget=turnstile.render(el,{
+        sitekey:TURNSTILE_SITE_KEY,
+        size:'invisible',
+        execution:'execute',
+        callback:token=>{
+          if(tsPending){
+            const p=tsPending;
+            tsPending=null;
+            p.resolve(token);
+          }
+        },
+        'error-callback':()=>{
+          if(tsPending){
+            const p=tsPending;
+            tsPending=null;
+            p.reject(new Error('Falha na verificação de segurança'));
+          }
+        },
+        'expired-callback':()=>{
+          if(tsPending){
+            const p=tsPending;
+            tsPending=null;
+            p.reject(new Error('A verificação expirou'));
+          }
+        }
+      });
+    }
+
+    return new Promise((resolve,reject)=>{
+      const pendente={resolve,reject};
+      tsPending=pendente;
+      turnstile.reset(tsWidget);
+      turnstile.execute(tsWidget);
+
+      setTimeout(()=>{
+        if(tsPending===pendente){
+          tsPending=null;
+          reject(new Error('Tempo esgotado na verificação'));
+        }
+      },120000);
+    });
+  };
+
+  const resultado=tsQueue.then(tarefa,tarefa);
+  tsQueue=resultado.then(()=>{},()=>{});
+  return resultado;
+}
+
+async function celular(title,message){
+  const topic=topico();
+  if(!topic)return;
+
+  try{
+    const turnstileToken=await obterTokenTurnstile();
+
+    const response=await fetch(CASTELO_WORKER_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        topic,
+        title,
+        message,
+        turnstileToken
+      })
+    });
+
+    const data=await response.json();
+
+    if(!response.ok||!data.success){
+      toast('Celular: '+(data.error||'falha no envio'));
+    }
+  }catch(error){
+    console.error('Erro na notificação:',error);
+    toast('Celular: não foi possível enviar a notificação.');
+  }
+}
+
 let pasta,liberada=false,espera;
 const bd=()=>new Promise((ok,no)=>{const q=indexedDB.open('castelo-pasta',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 async function guardar(h){const d=await bd();return new Promise(ok=>{const x=d.transaction('h','readwrite');x.objectStore('h').put(h,'p');x.oncomplete=ok})}
