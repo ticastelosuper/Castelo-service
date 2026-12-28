@@ -63,13 +63,14 @@ const F=(k,l,t='text',o,r)=>({k,l,t,o,r});
 const S={
 chamado:{n:'Chamados',u:'chamado',f:[F('colab','Solicitante (quem precisa)','ref','colab',1),F('comunicante','Comunicante (quem avisou)','ref','colab'),F('canal','Canal','select',['WhatsApp','Presencial','Telefone','Outro colaborador']),F('filial','Filial','ref','filial',1),F('setor','Setor'),F('categoria','Categoria','ref','categoria',1),F('descricao','Descrição do problema','area',0,1),F('padrao','Protocolo de urgência','ref','padrao'),F('prioridade','Prioridade','select',PR),F('status','Status','select',ST),F('resp','Responsável pelo atendimento'),F('equip','Equipamento','ref','equip'),F('ocorrencia','Ocorrência geral','ref','ocorrencia'),F('retorno','Retorno programado','datetime-local'),F('proced','Procedimento adotado','ref','artigo'),F('solucao','Solução aplicada','area')],cols:['protocolo','colab','filial','status','descricao']},
 colab:{n:'Colaboradores',u:'colaborador',f:[F('nome','Nome completo','text',0,1),F('matricula','Matrícula ou código'),F('filial','Filial','ref','filial'),F('setor','Setor'),F('cargo','Cargo ou função'),F('telefone','Telefone'),F('whatsapp','WhatsApp'),F('situacao','Situação','select',['Ativo','Inativo']),F('obs','Observações','area')],cols:['nome','matricula','filial','setor','situacao']},
-equip:{n:'Inventário e rede',u:'equipamento',f:[F('nome','Nome','text',0,1),F('tipo','Tipo','select',['Computador','Notebook','Impressora','PDV','Roteador','Switch','Access point','Outro']),F('filial','Filial','ref','filial',1),F('setor','Setor'),F('fabricante','Fabricante'),F('modelo','Modelo'),F('ip','IP'),F('mac','MAC'),F('serie','Número de série'),F('patrimonio','Patrimônio'),F('local','Localização física'),F('pai','Conectado a','ref','equip'),F('colab','Responsável','ref','colab'),F('obs','Observações','area')],cols:['nome','tipo','filial','ip','colab']},
+equip:{n:'Inventário e rede',u:'equipamento',f:[F('nome','Nome','text',0,1),F('tipo','Tipo','tipo'),F('filial','Filial','ref','filial',1),F('setor','Setor'),F('fabricante','Fabricante'),F('modelo','Modelo'),F('ip','IP'),F('mac','MAC'),F('serie','Número de série'),F('patrimonio','Patrimônio'),F('local','Localização física'),F('pai','Conectado a','ref','equip'),F('colab','Responsável','ref','colab'),F('obs','Observações','area')],cols:['nome','tipo','filial','ip','colab']},
 artigo:{n:'Base de conhecimento',u:'procedimento',f:[F('titulo','Título','text',0,1),F('categoria','Categoria','ref','categoria'),F('descricao','Descrição','area'),F('pre','Pré-requisitos','area'),F('tags','Tags'),F('equipamento','Tipo de equipamento'),F('etapas','Etapas (uma por linha)','area',0,1)],cols:['titulo','categoria','descricao']},
 modelo:{n:'Mensagens',u:'modelo',f:[F('nome','Nome do modelo','text',0,1),F('grupo','Categoria','select',['Abertura de chamado','Atendimento em andamento','Solicitação de informações','Solicitação de imagens','Orientações','Atualizações','Encerramento']),F('texto','Texto. Use {nome} {protocolo} {assunto} {status} {solucao} {atualizacao} {filial} {equipamento}','area',0,1)],cols:['nome','texto']},
 ocorrencia:{n:'Ocorrências',u:'ocorrência',f:[F('titulo','Título','text',0,1),F('descricao','Descrição','area',0,1),F('filial','Filial','ref','filial',1),F('equips','Equipamentos afetados','multi','equip'),F('inicio','Início','datetime-local'),F('status','Status','select',['Ativa','Em andamento','Encerrada']),F('providencias','Providências tomadas','area'),F('solucao','Solução','area'),F('encerramento','Encerramento','datetime-local')],cols:['titulo','filial','status']},
 tarefa:{n:'Tarefas',u:'tarefa',f:[F('titulo','Título','text',0,1),F('descricao','Descrição','area'),F('tipo','Categoria','select',['Tarefa','Manutenção','Visita à filial','Verificação','Compromisso','Retorno a colaborador','Procedimento','Administrativo']),F('prioridade','Prioridade','select',PR),F('data','Vencimento','date'),F('status','Status','select',['Pendente','Em andamento','Concluída','Cancelada']),F('filial','Filial','ref','filial'),F('equip','Equipamento','ref','equip'),F('chamado','Chamado','ref','chamado')],cols:['titulo','data','status','tipo']},
 nota:{n:'Anotações',u:'anotação',f:[F('titulo','Título','text',0,1),F('texto','Anotação','area',0,1)],cols:['titulo','texto']},
 padrao:{n:'Protocolos',u:'protocolo',f:[F('nome','Nome do protocolo','text',0,1),F('prioridade','Urgência','select',['Urgente','Alta','Média','Baixa']),F('categoria','Categoria','ref','categoria'),F('quando','Quando usar','area'),F('palavras','Palavras que indicam (separe por vírgula)','area')],cols:['nome','categoria','quando']},
+tipo:{n:'Tipos de equipamento',u:'tipo',f:[F('nome','Nome','text',0,1),F('icone','Ícone (um emoji)')],cols:['nome','icone']},
 filial:{n:'Filiais',u:'filial',f:[F('nome','Nome','text',0,1)],cols:['nome']},
 categoria:{n:'Categorias',u:'categoria',f:[F('nome','Nome','text',0,1)],cols:['nome']}};
 let db,D=[],view='dia',q='',fil={};
@@ -84,12 +85,13 @@ function field(f,v){const r=f.r?'required':'';let h;
 if(f.t==='area')h=`<textarea name="${f.k}" rows="4" ${r}>${E(v)}</textarea>`;
 else if(f.t==='select')h=`<select name="${f.k}">${f.o.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
 else if(f.t==='ref')h=`<select name="${f.k}" ${r}><option value="">Selecione</option>${all(f.o).sort((a,b)=>nm(a.id).localeCompare(nm(b.id))).map(o=>`<option value="${o.id}" ${o.id===v?'selected':''}>${E(nm(o.id))}</option>`).join('')}</select>${!['equip','chamado','ocorrencia'].includes(f.o)?`<button type="button" data-new="${f.o}" data-f="${f.k}">+ Novo</button>`:''}`;
+else if(f.t==='tipo'){const l=all('tipo').map(x=>x.nome).sort();if(v&&!l.includes(v))l.push(v);h=`<select name="${f.k}">${l.map(o=>`<option ${o===v?'selected':''}>${E(o)}</option>`).join('')}</select><button type="button" data-new="tipo" data-f="${f.k}">+ Novo</button>`}
 else if(f.t==='multi')h=`<select multiple name="${f.k}">${all(f.o).map(o=>`<option value="${o.id}" ${v.split(',').includes(o.id)?'selected':''}>${E(nm(o.id))}</option>`).join('')}</select>`;
 else h=`<input type="${f.t}" name="${f.k}" value="${E(v)}" ${r}>`;
 return `<div class="c ${f.t}"><label>${f.l}${f.r?' *':''}</label><div>${h}</div></div>`}
 function protocolo(t='chamado',x='CT'){const p=`${x}-${new Date().getFullYear()}-`;return p+String(Math.max(0,...all(t).filter(c=>c.protocolo.startsWith(p)).map(c=>+c.protocolo.slice(p.length)))+1).padStart(4,'0')}
 function form(t,id,done,pre,only){const old=id&&get(id),s=only?{...S[t],f:S[t].f.filter(f=>only.includes(f.k))}:S[t];const d=dlg(`<h2>${old?'Editar':'Cadastrar'} ${s.u}</h2><form>${s.f.map(f=>field(f,old?.[f.k]||pre?.[f.k]||(!old&&t==='chamado'&&f.k==='resp'?op():''))).join('')}<div id="sug"></div><button class="p">Salvar</button></form>`),fm=$('form',d);
-d.onclick=e=>{const b=e.target.closest('[data-new]');if(b)form(b.dataset.new,null,n=>{const el=fm.elements[b.dataset.f];fm.querySelectorAll(`[data-new="${n.t}"]`).forEach(x=>{const sel=fm.elements[x.dataset.f];sel.add(new Option(nm(n.id),n.id))});el.value=n.id;el.dispatchEvent(new Event('change',{bubbles:true}))});const a=e.target.closest('[data-art]');if(a){fm.elements.proced.value=a.dataset.art;usar(fm)}};
+d.onclick=e=>{const b=e.target.closest('[data-new]');if(b)form(b.dataset.new,null,n=>{const el=fm.elements[b.dataset.f];fm.querySelectorAll(`[data-new="${n.t}"]`).forEach(x=>{const sel=fm.elements[x.dataset.f];sel.add(new Option(nm(n.id),n.t==='tipo'?n.nome:n.id))});el.value=n.t==='tipo'?n.nome:n.id;el.dispatchEvent(new Event('change',{bubbles:true}))});const a=e.target.closest('[data-art]');if(a){fm.elements.proced.value=a.dataset.art;usar(fm)}};
 if(t==='chamado'){fm.onchange=e=>{if(e.target.name==='proced')usar(fm);if(e.target.name==='padrao'){fm.dataset.manual=1;aplicar(fm)}if(e.target.name==='colab'){const c=get(e.target.value);if(c){if(c.filial)fm.elements.filial.value=c.filial;if(c.setor&&fm.elements.setor)fm.elements.setor.value=c.setor}}sug()};fm.oninput=e=>{if(!old&&!fm.dataset.manual&&e.target.name==='descricao'){const p=achar(e.target.value);fm.elements.padrao.value=p?.id||'';aplicar(fm)}sug()}}
 function sug(){const w=N(fm.elements.descricao.value).split(/\W+/).filter(x=>x.length>3),c=fm.elements.categoria?.value||'';const l=all('artigo').map(a=>{const x=N(a.titulo+' '+a.descricao+' '+a.etapas+' '+a.tags+' '+a.equipamento);return[a,w.filter(p=>x.includes(p)).length+(c&&a.categoria===c?2:0)]}).filter(a=>a[1]).sort((a,b)=>b[1]-a[1]).slice(0,4);$('#sug',d).innerHTML=l.length?'<b>Toque para usar um procedimento</b> '+l.map(([a])=>`<button type="button" data-art="${a.id}">${E(a.titulo)}</button>`).join(''):'';const p=parecidos({descricao:fm.elements.descricao.value,categoria:c}),eq=all('equip').filter(q=>w.some(x=>N(q.tipo+' '+q.nome).includes(x))).slice(0,4);$('#sug',d).innerHTML+=(p.length?'<p><b>Atendimentos parecidos</b></p>'+p.map(x=>`<p><small>${x.protocolo}: ${E(x.descricao.slice(0,60))}${x.solucao?' → '+E(x.solucao.slice(0,80)):''}</small></p>`).join(''):'')+(eq.length?`<p><small>Equipamentos relacionados: ${E(eq.map(q=>q.nome).join(', '))}</small></p>`:'')}
 fm.onsubmit=async e=>{e.preventDefault();const fd=new FormData(fm),v=Object.fromEntries([...fd].map(([k,x])=>[k,x.trim()]));s.f.filter(f=>f.t==='multi').forEach(f=>v[f.k]=fd.getAll(f.k).join());if(only){v.status='Aberto';v.prioridade='Média';const pd=get(v.padrao);v.prioridade=pd?.prioridade||'Média';v.categoria=pd?.categoria||pre.categoria||''}
@@ -104,7 +106,7 @@ if(ch.length)r.hist.push({d:now(),x:ch.join('; ')});
 if(t==='ocorrencia')r.protocolo=old?.protocolo||protocolo(t,'OC');
 if(t==='chamado'&&!old&&!('resp' in v))r.resp=op();
 if(t==='chamado'){r.protocolo=old?.protocolo||protocolo();r.fim=['Encerrado','Cancelado'].includes(v.status)?old?.fim||now():''}
-await save([r]);d.close();toast('Salvo');done?done(r):(render(),!old&&t==='chamado'&&show(r.id))}}
+await save([r]);if(t==='tipo'&&old&&old.nome!==v.nome)await save(all('equip').filter(e=>e.tipo===old.nome).map(e=>({...e,tipo:v.nome,up:now()})));d.close();toast('Salvo');done?done(r):(render(),!old&&t==='chamado'&&show(r.id))}}
 function show(id){const r=get(id),s=S[r.t];const steps=(r.etapas||'').split('\n').filter(x=>x.trim());
 let h=`<h2>${E(r.protocolo||nm(id))}</h2><dl>${s.f.filter(f=>r[f.k]&&f.k!=='etapas').map(f=>`<dt>${f.l.split('.')[0]}</dt><dd>${E(val(r,f.k))}</dd>`).join('')}${r.t==='chamado'?`<dt>Abertura</dt><dd>${dt(r.criado)}</dd><dt>Encerramento</dt><dd>${dt(r.fim)||'Em aberto'}</dd>`:''}</dl>`;
 if(steps.length)h+=`<ol>${steps.map((x,i)=>`<li>${E(x)} ${btn('e'+i,'Copiar')}</li>`).join('')}</ol>${btn('copiar','Copiar procedimento')} ${btn('guia','Modo guiado')}<div id="g"></div>`;
@@ -113,6 +115,7 @@ if(r.t==='chamado')h+=`<h3>Mensagem para WhatsApp</h3><select id="mm"><option va
 h+=extras(r);
 if(['chamado','equip','colab','ocorrencia','tarefa','artigo'].includes(r.t))h+=`<h3>Linha do tempo</h3><div class="tl">${[...r.hist].reverse().map(x=>`<p><small>${dt(x.d)}</small><br>${E(x.x)}</p>`).join('')}</div><textarea id="ob" rows="2" placeholder="${r.t==='equip'?'Manutenção ou observação':'Atualização ou observação'}"></textarea>${btn('obs','Registrar atualização')}`;
 if(r.t==='chamado'&&!r.fim)h+=`<hr>${btn('fim','✅ Encerrar chamado','p')}`;
+if(r.t==='equip')h+=`<p>${btn('dup','⧉ Copiar equipamento')}</p>`;
 h+=`<hr>${btn('edit','Editar','p')} ${btn('del','🗑️ Excluir','del')}`;
 const d=dlg(h);let i=0;
 if($('#mm',d))$('#mm',d).onchange=e=>{const c=get(r.colab),v={nome:(c?.nome||'').split(' ')[0],protocolo:r.protocolo,assunto:r.descricao,status:r.status,solucao:r.solucao,atualizacao:r.hist.filter(x=>x.obs).pop()?.x,filial:nm(r.filial),equipamento:nm(r.equip),descricao:r.descricao,solicitante:nm(r.colab)};$('#mt',d).value=(get(e.target.value)?.texto||'').replace(/\{(\w+)\}/g,(m,k)=>v[k]||'')};
@@ -137,7 +140,7 @@ await save([{...r,resp:r.resp||op(),proced:p,solucao:s,status:'Encerrado',fim:no
 const IC={Computador:'🖥️',Notebook:'💻',Impressora:'🖨️',PDV:'🛒',Roteador:'📡',Switch:'🔀','Access point':'📶',Outro:'📦'};
 const chip=s=>`<em class="chip s${ST.indexOf(s)}">${s}</em>`;
 function card(r){if(r.t==='chamado')return `<button class="card ${cor(r)}" data-id="${r.id}"><small>${r.protocolo} · ${E(nm(r.filial))}</small><b>${E(nm(r.colab))}</b><span>${E(r.descricao.slice(0,90))}</span>${selo(r)}${chip(r.status)}${tempo(r)}</button>`;
-const c=S[r.t].cols,ic={ocorrencia:'🚨',padrao:'🚦',tarefa:'✅',nota:'📝',colab:'👤',equip:IC[r.tipo],artigo:'📘',modelo:'💬',filial:'🏬',categoria:'🏷️'}[r.t];
+const c=S[r.t].cols,ic={ocorrencia:'🚨',tipo:r.icone||'📦',padrao:'🚦',tarefa:'✅',nota:'📝',colab:'👤',equip:icone(r.tipo),artigo:'📘',modelo:'💬',filial:'🏬',categoria:'🏷️'}[r.t];
 return `<button class="card ${cor(r)}" data-id="${r.id}">${selo(r)}<i>${ic}</i><b>${r.fav?'★ ':''}${E(val(r,c[0]))}</b><span>${E(c.slice(1).map(k=>val(r,k)).filter(Boolean).join(' · ').slice(0,100))}</span></button>`}
 async function excluir(id){const liga=D.filter(x=>x.id!==id&&Object.values(x).some(v=>typeof v==='string'&&v.split(',').includes(id)));
 if(!confirm(`Excluir "${nm(id)}" definitivamente?`+(liga.length?`\n\n${liga.length} registro(s) ligados a ele ficarão sem esse vínculo.`:'')+(get(id).t==='colab'?'\nPara manter o histórico, prefira marcar como Inativo.':'')))return 0;
@@ -147,7 +150,7 @@ function table(t){const s=S[t],l=all(t).filter(r=>!q||N(s.f.map(f=>val(r,f.k)).j
 if(!l.length)return '<p class="vazio">✨ Nada por aqui ainda. Use o botão de cadastro.</p>';
 if(t!=='chamado')return `<div class="cards">${l.map(comLixo).join('')}</div>`;
 return `<div class="board">${[['Abertos',[ST[0]]],['Em andamento',[ST[1]]],['Aguardando',[ST[2],ST[3]]],['Finalizados',[ST[4],ST[5]]]].map(([n,x])=>{const c=l.filter(r=>x.includes(r.status));return `<section><h3>${n} <small>${c.length}</small></h3>${c.map(comLixo).join('')}</section>`}).join('')}</div>`}
-function tree(){const e=all('equip'),li=r=>`<li><div class="no"><button data-id="${r.id}"><i>${IC[r.tipo]}</i><b>${E(r.nome)}</b><small>${E(r.ip||r.tipo)}</small></button><button class="mais" data-a="+${r.id}" title="Conectar equipamento aqui">＋</button></div>${(k=>k.length?`<ul>${k.map(li).join('')}</ul>`:'')(e.filter(x=>x.pai===r.id))}</li>`;
+function tree(){const e=all('equip'),li=r=>`<li><div class="no"><button data-id="${r.id}"><i>${icone(r.tipo)}</i><b>${E(r.nome)}</b><small>${E(r.ip||r.tipo)}</small></button><button class="mais" data-a="+${r.id}" title="Conectar equipamento aqui">＋</button><button class="mais" data-a="dup:${r.id}" title="Copiar">⧉</button></div>${(k=>k.length?`<ul>${k.map(li).join('')}</ul>`:'')(e.filter(x=>x.pai===r.id))}</li>`;
 return all('filial').map(f=>{const raiz=e.filter(x=>x.filial===f.id&&get(x.pai)?.filial!==f.id),n=e.filter(x=>x.filial===f.id).length;return `<details class="loja" ${n?'open':''}><summary>🏬 ${E(f.nome)} <small>${n} equipamento(s)</small></summary><div class="mapa"><ul><li><div class="no"><span><i>🌐</i><b>Internet</b></span><button class="mais" data-a="f${f.id}">＋</button></div>${raiz.length?`<ul>${raiz.map(li).join('')}</ul>`:''}</li></ul></div></details>`}).join('')}
 const op=()=>localStorage.getItem('op')??'Pedro';
 document.addEventListener('change',e=>{if(e.target.id==='opn'){localStorage.setItem('op',e.target.value.trim());toast('Responsável padrão salvo')}});
@@ -162,7 +165,7 @@ $('#pv',d).innerHTML=`<p>${['novo','atualizar','ignorado','erro'].map(k=>`${k}: 
 d.onchange=calc;calc();
 d.onclick=async e=>{if(e.target.dataset.a!=='ok')return;const out=[],fil2={};for(const p of plan){if(p.res!=='novo'&&!p.res.startsWith('atualizar'))continue;const v={...p.v};if(p.ex&&!$('#upd',d).checked)for(const k in v)if(p.ex[k])delete v[k];if(v.filial){const k=N(v.filial);let f=all('filial').find(f=>N(f.nome)===k)||fil2[k];if(!f){f=fil2[k]={t:'filial',id:uid(),nome:v.filial,criado:now(),up:now(),hist:[]};out.push(f)}v.filial=f.id}v.situacao=/inat/i.test(v.situacao)?'Inativo':v.situacao?'Ativo':p.ex?.situacao||'Ativo';if(p.ex)for(const k in v)if(!v[k])delete v[k];out.push({...p.ex,...v,t:'colab',id:p.ex?.id||uid(),criado:p.ex?.criado||now(),up:now(),hist:[...(p.ex?.hist||[]),{d:now(),x:'Importado do Excel'}]})}await save(out);const c=k=>plan.filter(p=>p.res.startsWith(k)).length;alert(`Importados: ${c('novo')}\nAtualizados: ${c('atualizar')}\nIgnorados: ${c('ignorado')}\nCom erro: ${c('erro')}`);d.close();render()}}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'castelo-service',versao:1,data:now(),registros:D})],{type:'application/json'}));a.download=`castelo-backup-${now().slice(0,10)}.json`;a.click();localStorage.setItem('bk',now());render()}
-async function mesclar(regs){const map={},key={colab:r=>N(r.matricula),filial:r=>N(r.nome),categoria:r=>N(r.nome),modelo:r=>N(r.nome),padrao:r=>N(r.nome)};
+async function mesclar(regs){const map={},key={colab:r=>N(r.matricula),filial:r=>N(r.nome),categoria:r=>N(r.nome),modelo:r=>N(r.nome),tipo:r=>N(r.nome),padrao:r=>N(r.nome)};
 for(const r of regs){const k=key[r.t]?.(r),ex=k&&all(r.t).find(x=>key[r.t](x)===k);if(ex&&ex.id!==r.id)map[r.id]=ex.id}
 let inc=regs.filter(r=>!map[r.id]).map(r=>{const n={...r};for(const f of S[r.t].f)if(f.t==='ref'&&map[n[f.k]])n[f.k]=map[n[f.k]];return n}).filter(r=>!get(r.id)||r.up>get(r.id).up);
 const used=new Set(all('chamado').map(c=>c.protocolo));for(const r of inc)if(r.t==='chamado'&&!get(r.id)){let p=r.protocolo,n=1;while(used.has(p))p=r.protocolo+'-'+ ++n;r.protocolo=p;used.add(p)}
@@ -195,6 +198,7 @@ function ligar(d,r){const re=()=>{d.close();show(r.id)};
 const v=$('#vinc',d);if(v)v.onchange=async()=>{const c=get(v.value);if(c){await upd(c,'Vinculado à ocorrência '+r.protocolo,{ocorrencia:r.id});re()}};
 const f=$('#anx',d);if(f)f.onchange=()=>{const x=f.files[0];if(!x)return;if(x.size>3e6)return alert('Use arquivos de até 3 MB.');const l=new FileReader;l.onload=async()=>{await upd(r,'Anexo: '+x.name,{anexos:[...(r.anexos||[]),{n:x.name,url:l.result}]});re()};l.readAsDataURL(x)}}
 async function acao(a,r,d){
+if(a==='dup'){d.close();copiar(r.id);return 1}
 if(a==='cup80'||a==='cup58'){cupom(r,a==='cup58'?48:72);return 1}
 if(a==='zap'){const c=get(r.colab);let n=(c?.whatsapp||c?.telefone||'').replace(/\D/g,''),m=$('#mt',d).value;if(!m)toast('Escolha um modelo');else if(n.length<10)alert('Cadastre o WhatsApp do solicitante com DDD.');else{if(n.length<12)n='55'+n;window.open('https://wa.me/'+n+'?text='+encodeURIComponent(m),'_blank')}return 1}
 if(a==='salvaproc'){const p={t:'artigo',id:uid(),titulo:r.descricao.slice(0,60),categoria:r.categoria,descricao:r.descricao,etapas:r.solucao,equipamento:get(r.equip)?.tipo||'',criado:now(),up:now(),hist:[{d:now(),x:'Criado a partir do chamado '+r.protocolo}]};await save([p]);await upd(r,'Solução salva como procedimento',{proced:p.id});toast('Procedimento criado');d.close();show(r.id);return 1}if(a==='fav'){await upd(r,'Favorito alterado',{fav:r.fav?'':'1'});d.close();show(r.id);return 1}
@@ -263,116 +267,7 @@ document.addEventListener('click',async e=>{som=som||(window.AudioContext?new Au
 if(x==='ativar'){const r=window.Notification?await Notification.requestPermission():'denied';render();toast(r==='granted'?'Notificações ativadas':'O navegador não permitiu. O som e o aviso na tela continuam.')}
 if(x==='testar')avisar('🔔 Teste do Castelo Service','Se você viu e ouviu, está funcionando.','teste')});
 const topico=()=>localStorage.getItem('ntfy')||'';
-
-const CASTELO_WORKER_URL='https://castelo-service-notifications.ticastelosuper.workers.dev';
-const TURNSTILE_SITE_KEY='0x4AAAAAAHDi4YhiZ4TItTV1';
-
-let tsWidget=null,tsLoad=null,tsPending=null,tsQueue=Promise.resolve();
-
-function carregarTurnstile(){
-  if(window.turnstile)return Promise.resolve();
-  if(!tsLoad){
-    tsLoad=new Promise((resolve,reject)=>{
-      const s=document.createElement('script');
-      s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      s.async=true;
-      s.defer=true;
-      s.onload=resolve;
-      s.onerror=()=>reject(new Error('Não foi possível carregar o Turnstile'));
-      document.head.appendChild(s);
-    });
-  }
-  return tsLoad;
-}
-
-function obterTokenTurnstile(){
-  const tarefa=async()=>{
-    await carregarTurnstile();
-
-    if(!tsWidget){
-      const el=document.createElement('div');
-      el.style.position='fixed';
-      el.style.left='0';
-      el.style.bottom='0';
-      document.body.appendChild(el);
-
-      tsWidget=turnstile.render(el,{
-        sitekey:TURNSTILE_SITE_KEY,
-        size:'invisible',
-        execution:'execute',
-        callback:token=>{
-          if(tsPending){
-            const p=tsPending;
-            tsPending=null;
-            p.resolve(token);
-          }
-        },
-        'error-callback':()=>{
-          if(tsPending){
-            const p=tsPending;
-            tsPending=null;
-            p.reject(new Error('Falha na verificação de segurança'));
-          }
-        },
-        'expired-callback':()=>{
-          if(tsPending){
-            const p=tsPending;
-            tsPending=null;
-            p.reject(new Error('A verificação expirou'));
-          }
-        }
-      });
-    }
-
-    return new Promise((resolve,reject)=>{
-      const pendente={resolve,reject};
-      tsPending=pendente;
-      turnstile.reset(tsWidget);
-      turnstile.execute(tsWidget);
-
-      setTimeout(()=>{
-        if(tsPending===pendente){
-          tsPending=null;
-          reject(new Error('Tempo esgotado na verificação'));
-        }
-      },120000);
-    });
-  };
-
-  const resultado=tsQueue.then(tarefa,tarefa);
-  tsQueue=resultado.then(()=>{},()=>{});
-  return resultado;
-}
-
-async function celular(title,message){
-  const topic=topico();
-  if(!topic)return;
-
-  try{
-    const turnstileToken=await obterTokenTurnstile();
-
-    const response=await fetch(CASTELO_WORKER_URL,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        topic,
-        title,
-        message,
-        turnstileToken
-      })
-    });
-
-    const data=await response.json();
-
-    if(!response.ok||!data.success){
-      toast('Celular: '+(data.error||'falha no envio'));
-    }
-  }catch(error){
-    console.error('Erro na notificação:',error);
-    toast('Celular: não foi possível enviar a notificação.');
-  }
-}
-
+function celular(title,message){if(topico())fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:topico(),title,message,priority:/Urgente|Teste/.test(title)?5:4})}).then(r=>{if(!r.ok)toast('Celular: envio recusado ('+r.status+')')}).catch(()=>{const i=new Image();i.src='https://ntfy.sh/'+encodeURIComponent(topico())+'/publish?'+new URLSearchParams({title,message,priority:/Urgente|Teste/.test(title)?5:4,_:Date.now()});toast('Aviso enviado pelo caminho alternativo. Confira o celular.')})}
 let pasta,liberada=false,espera;
 const bd=()=>new Promise((ok,no)=>{const q=indexedDB.open('castelo-pasta',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 async function guardar(h){const d=await bd();return new Promise(ok=>{const x=d.transaction('h','readwrite');x.objectStore('h').put(h,'p');x.oncomplete=ok})}
@@ -389,7 +284,16 @@ async function escolher(){if(!window.showDirectoryPicker)return alert('Este nave
 function formNuvem(){return `<h3>📁 Pasta do Drive</h3><p>${pasta?'Pasta: <b>'+E(pasta.name)+'</b> · última gravação: '+(dt(localStorage.getItem('gravado'))||'nenhuma'):'Nenhuma pasta escolhida.'}</p><p>${btn('pasta',pasta?'Trocar pasta':'Escolher pasta','p')} ${pasta?btn('sync','Sincronizar agora'):''}</p><h3>📱 Avisos no celular (app ntfy)</h3><label>Nome do canal (mantenha em segredo)<input id="ntfy" value="${E(topico())}"></label><p>${btn('canal','Criar canal aleatório')} ${btn('testar','Testar alerta')}</p>`}
 document.addEventListener('click',e=>{const x=e.target.closest('[data-a]')?.dataset.a;if(x==='pasta')escolher();else if(x==='sync')sincronizar();else if(x==='canal'){if(topico()&&!confirm('Trocar o canal? Será preciso assinar o novo no celular.'))return;localStorage.setItem('ntfy','castelo-'+[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(36)).join(''));render();gravarLogo()}});
 document.addEventListener('change',e=>{if(e.target.id==='ntfy'){localStorage.setItem('ntfy',e.target.value.trim().replace(/[^\w-]/g,''));toast('Canal salvo')}if(e.target.id==='ntfy'||e.target.id==='opn'||e.target.dataset.sla)setTimeout(gravarLogo)});
-const MENU=[['dia','☀️ Meu dia'],['painel','📊 Visão geral'],['chamado','🎫 Atendimentos','ocorrencia'],['colab','👥 Colaboradores'],['equip','🕸️ Infraestrutura'],['artigo','📘 Conhecimento','padrao'],['agenda','🗓️ Organização','tarefa','nota'],['modelo','💬 Comunicação'],['rel','📈 Relatórios'],['config','⚙️ Configurações','filial','categoria']];
+const icone=t=>all('tipo').find(x=>x.nome===t)?.icone||IC[t]||'📦';
+async function semearTipos(){if(localStorage.getItem('seed3'))return;if(!all('tipo').length)await save(Object.entries(IC).map(([nome,ic])=>({t:'tipo',id:'def-tipo'+N(nome),nome,icone:ic,criado:now(),up:now(),hist:[]})));localStorage.setItem('seed3','1')}
+const proximo=(nome,usados)=>{const m=nome.match(/^(.*?)(\d+)$/);let b=m?m[1]:nome+' ',n=m?+m[2]:1,x;do x=b+String(++n).padStart(m?m[2].length:1,'0');while(usados.has(N(x)));usados.add(N(x));return x};
+function copiar(id){const o=get(id),filhos=all('equip').filter(e=>e.pai===id).length;const d=dlg(`<h2>⧉ Copiar ${E(o.nome)}</h2><form>${field(F('filial','Para a loja','ref','filial',1),o.filial)}${field(F('pai','Conectado a','ref','equip'),o.pai||'')}<label>Quantas cópias<input name="q" type="number" min="1" max="30" value="1"></label><label><span><input type="checkbox" name="tudo" checked> Levar o que está ligado a ele (${filhos} direto)</span></label><p><small>IP, MAC, série, patrimônio e responsável ficam em branco.</small></p><button class="p">Copiar</button></form>`);d.onclick=null;const fm=$('form',d);
+fm.onsubmit=async e=>{e.preventDefault();const f=fm.elements,filial=f.filial.value,pai=f.pai.value,q=Math.min(30,Math.max(1,+f.q.value||1));if(!filial)return alert('Escolha a loja.');if(pai&&get(pai).filial!==filial)return alert('O equipamento em "Conectado a" é de outra loja.');
+const usados=new Set(all('equip').filter(x=>x.filial===filial).map(x=>N(x.nome))),out=[],base=all('equip');
+const clonar=(src,p,visto)=>{const nid=uid()+out.length,nome=usados.has(N(src.nome))?proximo(src.nome,usados):(usados.add(N(src.nome)),src.nome);out.push({...src,id:nid,nome,filial,pai:p,ip:'',mac:'',serie:'',patrimonio:'',colab:'',criado:now(),up:now(),hist:[{d:now(),x:'Copiado de '+src.nome}]});if(f.tudo.checked)base.filter(x=>x.pai===src.id&&!visto.has(x.id)).forEach(x=>clonar(x,nid,new Set([...visto,x.id])))};
+for(let i=0;i<q;i++)clonar(o,pai,new Set([o.id]));await save(out);d.close();render();toast(out.length+' equipamento(s) criado(s)')}}
+document.addEventListener('click',e=>{const x=e.target.closest('[data-a]')?.dataset.a;if(x?.startsWith('dup:'))copiar(x.slice(4))});
+const MENU=[['dia','☀️ Meu dia'],['painel','📊 Visão geral'],['chamado','🎫 Atendimentos','ocorrencia'],['colab','👥 Colaboradores'],['equip','🕸️ Infraestrutura','tipo'],['artigo','📘 Conhecimento','padrao'],['agenda','🗓️ Organização','tarefa','nota'],['modelo','💬 Comunicação'],['rel','📈 Relatórios'],['config','⚙️ Configurações','filial','categoria']];
 function render(){const g=MENU.find(m=>m[0]===view||m.slice(2).includes(view));
 $('#nav').innerHTML=MENU.map(m=>`<button data-a="n:${m[0]}" ${m===g?'aria-current="page"':''}>${m[1]}</button>`).join('');
 const sub=g&&g.length>2?`<div class="tools">${[g[0],...g.slice(2)].map(v=>btn('n:'+v,v==='agenda'?'Agenda':v==='config'?'Geral':S[v].n,v===view?'p':'')).join('')}</div>`:'';
@@ -401,5 +305,5 @@ document.addEventListener('input',e=>{if(e.target.id==='gs'){busca=e.target.valu
 const rq=indexedDB.open('castelo-service',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('r',{keyPath:'id'});rq.onerror=()=>$('#main').textContent='Este navegador não permitiu abrir o banco de dados.';
 rq.onsuccess=()=>{db=rq.result;const g=db.transaction('r').objectStore('r').getAll();g.onsuccess=async()=>{D=g.result;navigator.storage?.persist?.();
 const antigos=D.filter(r=>VELHO[r.prioridade]);if(antigos.length)await save(antigos);
-if(!D.length&&!localStorage.getItem('seed')){const mk=(t,o)=>({t,id:'def-'+t+N(o.nome),criado:now(),up:now(),hist:[],...o});const o='Olá, {nome}! ';await save([...['Computador','Impressora','Rede e internet','PDV','Sistema','Outros'].map(nome=>mk('categoria',{nome})),...[['Confirmação de abertura','Sua solicitação foi registrada.\nProtocolo: {protocolo}\nAssunto: {assunto}'],['Atendimento iniciado','Iniciamos o atendimento do protocolo {protocolo}.'],['Mais informações','Pode me passar mais detalhes sobre o protocolo {protocolo}?'],['Foto ou vídeo','Pode enviar uma foto ou vídeo do problema ({protocolo})?'],['Orientação','Sobre o protocolo {protocolo}, siga esta orientação: '],['Aguardando retorno','Aguardo seu retorno sobre o protocolo {protocolo}.'],['Atualização','Atualização do protocolo {protocolo}: {atualizacao}'],['Atendimento concluído','O atendimento {protocolo} foi concluído.\nSolução: {solucao}'],['Encerramento','O protocolo {protocolo} foi encerrado. Obrigado!']].map(([nome,x])=>mk('modelo',{nome,texto:o+x}))])}if(!all('filial').length&&!localStorage.getItem('seed'))await save(['Papanduva','Matriz','Major','Express MV','Express'].map(nome=>({t:'filial',id:'def-filial'+N(nome),nome,criado:now(),up:now(),hist:[]})));localStorage.setItem('seed','1');await semear();await abrirPasta();render();vigiar()}};
+if(!D.length&&!localStorage.getItem('seed')){const mk=(t,o)=>({t,id:'def-'+t+N(o.nome),criado:now(),up:now(),hist:[],...o});const o='Olá, {nome}! ';await save([...['Computador','Impressora','Rede e internet','PDV','Sistema','Outros'].map(nome=>mk('categoria',{nome})),...[['Confirmação de abertura','Sua solicitação foi registrada.\nProtocolo: {protocolo}\nAssunto: {assunto}'],['Atendimento iniciado','Iniciamos o atendimento do protocolo {protocolo}.'],['Mais informações','Pode me passar mais detalhes sobre o protocolo {protocolo}?'],['Foto ou vídeo','Pode enviar uma foto ou vídeo do problema ({protocolo})?'],['Orientação','Sobre o protocolo {protocolo}, siga esta orientação: '],['Aguardando retorno','Aguardo seu retorno sobre o protocolo {protocolo}.'],['Atualização','Atualização do protocolo {protocolo}: {atualizacao}'],['Atendimento concluído','O atendimento {protocolo} foi concluído.\nSolução: {solucao}'],['Encerramento','O protocolo {protocolo} foi encerrado. Obrigado!']].map(([nome,x])=>mk('modelo',{nome,texto:o+x}))])}if(!all('filial').length&&!localStorage.getItem('seed'))await save(['Papanduva','Matriz','Major','Express MV','Express'].map(nome=>({t:'filial',id:'def-filial'+N(nome),nome,criado:now(),up:now(),hist:[]})));localStorage.setItem('seed','1');await semear();await semearTipos();await abrirPasta();render();vigiar()}};
 </script></body></html>
